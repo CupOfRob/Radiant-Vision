@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radiant Vision - Interactive Comic Reader</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Bangers&family=Roboto+Slab:wght@400;700&display=swap');
+
+        :root {
+            --primary-color: #9b59b6; /* Purple from the comic */
+            --secondary-color: #f1c40f; /* Yellow highlights */
+            --bg-color: #1a1a2e;
+            --text-color: #ecf0f1;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Roboto Slab', serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            padding: 20px;
+            border-bottom: 2px solid var(--primary-color);
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-family: 'Bangers', cursive;
+            font-size: 3rem;
+            color: var(--secondary-color);
+            text-shadow: 0 0 10px var(--primary-color);
+            margin: 0;
+            letter-spacing: 2px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            margin-top: 5px;
+            font-weight: 400;
+        }
+
+        /* Comic Container */
+        .comic-reader-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            padding-bottom: 80px; /* Space for footer controls */
+        }
+
+        .page-wrapper {
+            position: relative;
+            box-shadow: 0 0 30px rgba(155, 89, 182, 0.2);
+            border: 4px solid #fff;
+            background: #fff; /* White background for the comic itself */
+        }
+
+        .page-wrapper img {
+            width: 100%;
+            height: auto;
+            display: block;
+            cursor: zoom-in;
+            transition: transform 0.2s ease;
+        }
+
+        .page-wrapper:hover img {
+            cursor: grab;
+        }
+
+        /* Zoom Overlay */
+        #zoom-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 26, 46, 0.95);
+            z-index: 1000;
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+        }
+
+        #zoom-overlay img {
+            max-width: 90%;
+            max-height: 90%;
+            cursor: move;
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            max-width: 1200px;
+            padding: 15px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+        }
+
+        .nav-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2rem;
+            font-family: 'Bangers', cursive;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: background 0.3s, transform 0.1s;
+        }
+
+        .nav-btn:hover {
+            background: #8e44ad;
+            transform: translateY(-2px);
+        }
+
+        .nav-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .page-info {
+            font-size: 1.1rem;
+            font-weight: bold;
+            min-width: 100px;
+            text-align: center;
+        }
+
+        /* Utility for Mobile */
+        @media (max-width: 768px) {
+            h1 { font-size: 2rem; }
+            .controls { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>RADIANT VISION</h1>
+        <h2>The Girl Who Saw the Invisible World</h2>
+    </header>
+
+    <div class="comic-reader-container">
+        <!-- Main Comic View -->
+        <div class="page-wrapper" id="page-wrapper">
+            <!-- Image will be injected here by JS -->
+            <img id="current-comic" src="" alt="Comic Page Loading...">
+        </div>
+
+        <!-- Navigation Controls -->
+        <div class="controls">
+            <button id="prev-btn" class="nav-btn" onclick="changePage(-1)">Previous</button>
+            <div class="page-info" id="page-counter">1 / 20</div>
+            <button id="next-btn" class="nav-btn" onclick="changePage(1)">Next Page</button>
+        </div>
+    </div>
+
+    <!-- Hidden Zoom View -->
+    <div id="zoom-overlay" onclick="closeZoom()">
+        <img id="zoomed-img">
+        <div style="position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: white; pointer-events: none;">
+            Click or press ESC to close
+        </div>
+    </div>
+
+    <script>
+        // CONFIGURATION: EDIT YOUR IMAGE NAMES HERE
+        // Make sure your images are in an 'images' folder and named exactly like this
+        const comicSequence = [
+            "1.png",           // The big title image
+            "2.png",        // The page with text/credits
+            "3.png",
+            "4.png",          // Science Class Accident
+            "5.png",          // Fear and Isolation
+            "6.png",          // Decision to Learn
+            "7.png",          // Hospital Visit
+            "8.png",          // Understanding Medicine
+            "9.png",          // Quantum Mechanics Focus
+            "10.png",          // Controlled Energy
+            "11.png",         // New Understanding
+            "12.png",         // The Old Building
+            "13.png",         // Secret Basement
+            "14.png",         // The Realization
+            "15.png",         // Preparing for Action
+            "16.png",         // Into the Core
+            "17.png",         // Identifying the Problem
+            "18.png",         // The Struggle
+            "19.png",         // CRACK!
+            "20.png",         // Disaster Prevented      // Anonymous Hero
+        ];
+
+        let currentPageIndex = 0;
+
+        const comicImg = document.getElementById('current-comic');
+        const pageCounter = document.getElementById('page-counter');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const zoomOverlay = document.getElementById('zoom-overlay');
+        const zoomedImg = document.getElementById('zoomed-img');
+
+        // Load first page
+        loadPage(currentPageIndex);
+
+        function loadPage(index) {
+            // Update Image Source
+            comicImg.src = `images2/${comicSequence[index]}`;
+            
+            // Update Text Counter
+            pageCounter.textContent = `${index + 1} / ${comicSequence.length}`;
+
+            // Button States
+            prevBtn.disabled = index === 0;
+            nextBtn.disabled = index === comicSequence.length - 1;
+        }
+
+        function changePage(direction) {
+            const newIndex = currentPageIndex + direction;
+            
+            if (newIndex >= 0 && newIndex < comicSequence.length) {
+                currentPageIndex = newIndex;
+                loadPage(currentPageIndex);
+                
+                // Optional: Scroll to top on desktop, smooth scroll on mobile
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        // Zoom Logic
+        function openZoom() {
+            zoomOverlay.style.display = 'flex';
+            zoomedImg.src = comicImg.src;
+            document.body.style.overflow = 'hidden'; // Prevent background scrolling
+        }
+
+        function closeZoom() {
+            zoomOverlay.style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "ArrowRight") {
+                changePage(1);
+            } else if (event.key === "ArrowLeft") {
+                changePage(-1);
+            } else if (event.key === "Escape" || event.key === "e") {
+                closeZoom();
+            }
+        });
+
+        // Zoom triggers
+        comicImg.addEventListener('dblclick', openZoom); // Double click to zoom in main view
+        
+        document.getElementById('zoom-overlay').addEventListener('wheel', function(e) {
+            e.preventDefault(); // Prevent default scroll behavior during zoom
+            const scaleAmount = 1.05;
+            if (event.deltaY < 0) { // Zoom in
+                this.style.transform += `scale(${scaleAmount})`; 
+            } else { // Zoom out
+                this.style.transform += `scale(0.${1/scaleAmount})`; // Hacky way to zoom out logic, normally use CSS var
+            }
+        });
+
+    </script>
+</body>
+</html>
